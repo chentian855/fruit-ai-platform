@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>光鉴果芯 · 农户端 | 近红外+AI 枇杷智检</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #E9F0E6;
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            padding: 16px 12px 20px;
+        }
+        /* 手机卡片容器 */
+        .phone-app {
+            max-width: 450px;
+            margin: 0 auto;
+            background: #FEFCF5;
+            border-radius: 36px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+        /* 状态栏 + 标题区域 */
+        .status-bar {
+            background: #2C5E2C;
+            color: white;
+            padding: 18px 20px;
+            font-weight: bold;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-bar i {
+            font-size: 20px;
+        }
+        /* 主要内容区域（滚动） */
+        .page-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            max-height: 70vh;
+        }
+        /* 底部导航栏 */
+        .bottom-nav {
+            background: white;
+            border-top: 1px solid #E2E8E0;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 16px 14px;
+        }
+        .nav-item {
+            text-align: center;
+            font-size: 12px;
+            color: #6F6F6F;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+        }
+        .nav-item i {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .nav-item.active {
+            color: #2A7A2A;
+            font-weight: bold;
+        }
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            border: 1px solid #E2EFD8;
+        }
+        .flex-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .badge {
+            background: #EDF7E8;
+            color: #2C6E2C;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #2C7A2C;
+            border: none;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+            width: 100%;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #2C7A2C;
+            color: #2C7A2C;
+            padding: 8px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            text-align: center;
+        }
+        .progress-bar {
+            background: #E9EEDF;
+            border-radius: 12px;
+            height: 8px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        .progress-fill {
+            background: #3C9E3C;
+            height: 100%;
+            width: 0%;
+        }
+        .result-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #1E4A1E;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        hr {
+            margin: 14px 0;
+            border-color: #ECF3E6;
+        }
+        .mt-2 { margin-top: 8px; }
+        .text-center { text-align: center; }
+        canvas { max-height: 180px; width: 100% !important; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 30px;
+            border: 1px solid #CBD5E1;
+            margin-bottom: 12px;
+        }
+        .history-item {
+            border-bottom: 1px solid #E9EEDF;
+            padding: 12px 0;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+        }
+        .risk-high {
+            color: #C0392B;
+            font-weight: bold;
+        }
+        .risk-mid {
+            color: #E67E22;
+        }
+    </style>
+</head>
+<body>
+<div class="phone-app" id="phoneApp">
+    <div class="status-bar">
+        <i class="fas fa-leaf"></i> 光鉴果芯
+        <i class="fas fa-user-circle"></i>
+    </div>
+    <div class="page-content" id="pageContent">
+        <!-- 动态页面注入 -->
+    </div>
+    <div class="bottom-nav" id="bottomNav">
+        <div class="nav-item" data-page="home"><i class="fas fa-home"></i><div>首页</div></div>
+        <div class="nav-item" data-page="quicktest"><i class="fas fa-camera"></i><div>测果</div></div>
+        <div class="nav-item" data-page="maturity"><i class="fas fa-calendar"></i><div>成熟</div></div>
+        <div class="nav-item" data-page="disease"><i class="fas fa-bug"></i><div>病害</div></div>
+        <div class="nav-item" data-page="profile"><i class="fas fa-user"></i><div>我的</div></div>
+    </div>
+</div>
+
+<script>
+    // ---------- 模拟数据 ----------
+    // 最新检测结果 (基于文档：糖度、酸度、糖酸比、果皮厚度、重金属)
+    let lastDetectResult = {
+        sugar: 13.2,           // °Bx
+        acid: 0.31,            // %
+        sugarAcidRatio: 42.6,  // 糖酸比
+        skinThickness: 0.32,   // mm
+        heavyMetal: "未检出(<0.01ppm)",
+        diseaseRisk: "炭疽病早期风险12%",
+        grade: "一级果",
+        maturityPercent: 78,
+        bestHarvestDate: "2026-05-19"
+    };
+    
+    // 模拟历史记录
+    let historyRecords = [
+        { date: "2026-04-11", orchard: "书峰乡基地", batch: "A区", sugar: 13.2, acid: 0.31, grade: "一级果", disease: "无" },
+        { date: "2026-04-11", orchard: "书峰乡基地", batch: "B区", sugar: 12.5, acid: 0.35, grade: "二级果", disease: "炭疽病预警" },
+        { date: "2026-03-09", orchard: "常太镇果园", batch: "东区", sugar: 11.8, acid: 0.40, grade: "次品", disease: "灰斑病早期" },
+        { date: "2026-03-07", orchard: "萩芦镇基地", batch: "西区", sugar: 10.9, acid: 0.42, grade: "次品", disease: "无" }
+    ];
+    
+    // 成熟度未来15天预测 (糖度变化)
+    let maturityForecast = {
+        dates: ['5/12','5/13','5/14','5/15','5/16','5/17','5/18','5/19','5/20','5/21','5/22','5/23','5/24','5/25','5/26'],
+        sugars: [12.0,12.3,12.7,13.0,13.3,13.6,13.9,14.1,14.2,14.2,14.1,14.0,13.8,13.5,13.2]
+    };
+    
+    // 病虫害预警（7天）
+    let diseaseWarnings = [
+        { day: "今日", risk: "中风险", prob: 24, disease: "炭疽病", advice: "建议喷施生物制剂" },
+        { day: "明天", risk: "中风险", prob: 22, disease: "炭疽病", advice: "加强通风" },
+        { day: "3天后", risk: "低风险", prob: 15, disease: "灰斑病", advice: "常规巡查" },
+        { day: "7天后", risk: "低风险", prob: 8, disease: "蚜虫", advice: "无显著风险" }
+    ];
+    
+    // 智能水肥方案 (基于最新检测)
+    let waterFertilizerPlan = {
+        irrigation: "每株8-10L，滴灌间隔3天，保持土壤湿润但不过度",
+        fertilizer: "高钾水溶肥 5kg/亩 + 腐殖酸叶面肥，提升糖度，减少酸度",
+        effect: "预计节水28%，化肥减量30%，糖度提升0.8-1.2°Bx"
+    };
+    
+    // 分级分选结果
+    let gradingResult = {
+        first: 72,   // 一级果 %
+        second: 22,  // 二级果
+        defective: 6, // 次品/病害果
+        priceSuggestion: "一级果 ¥32/kg | 二级果 ¥22/kg | 次品用于加工"
+    };
+    
+    // 用户果园信息
+    let userProfile = {
+        name: "陈德兴",
+        phone: "138****5678",
+        orchard: "常态镇枇杷园",
+        area: "15.6亩",
+        variety: "早钟6号",
+        device: "便携式近红外 V2"
+    };
+    
+    // 是否登录
+    let isLoggedIn = false;
+    
+    // ---------- 页面渲染函数 ----------
+    function renderPage(page, extraData) {
+        const container = document.getElementById('pageContent');
+        if (!container) return;
+        
+        // 未登录但访问非登录页，跳转登录
+        if (!isLoggedIn && page !== 'login') {
+            page = 'login';
+        }
+        
+        if (page === 'login') {
+            container.innerHTML = `
+                <div class="card text-center">
+                    <i class="fas fa-seedling" style="font-size:52px; color:#2C7A2C;"></i>
+                    <h3 style="margin:12px 0;">欢迎使用光鉴果芯</h3>
+                    <p>近红外+AI赋能枇杷振兴</p>
+                    <input type="tel" id="loginPhone" placeholder="手机号码" value="13812345678">
+                    <button class="btn-primary" id="doLoginBtn">登录 / 注册</button>
+                    <div class="mt-2"><span class="badge">新用户自动注册并绑定示范果园</span></div>
+                </div>
+            `;
+            document.getElementById('doLoginBtn')?.addEventListener('click', () => {
+                let phone = document.getElementById('loginPhone').value;
+                if(phone) {
+                    isLoggedIn = true;
+                    userProfile.phone = phone;
+                    renderPage('home');
+                    updateNavActive('home');
+                } else {
+                    alert("请输入手机号");
+                }
+            });
+            return;
+        }
+        
+        // 已登录页面
+        switch(page) {
+            case 'home': renderHome(container); break;
+            case 'quicktest': renderQuickTest(container); break;
+            case 'resultDetail': renderResultDetail(container, extraData); break;
+            case 'maturity': renderMaturity(container); break;
+            case 'maturityCalendar': renderMaturityCalendar(container); break;
+            case 'disease': renderDisease(container); break;
+            case 'history': renderHistory(container); break;
+            case 'waterFertilizer': renderWaterFertilizer(container); break;
+            case 'grading': renderGrading(container); break;
+            case 'profile': renderProfile(container); break;
+            default: renderHome(container);
+        }
+        updateNavActive(page);
+    }
+    
+    // 首页/工作台
+    function renderHome(container) {
+        container.innerHTML = `
+            <div class="card" style="cursor:pointer;" onclick="navigateTo('quicktest')">
+                <div class="flex-row"><span><i class="fas fa-fingerprint"></i> 一键快速检测</span><i class="fas fa-arrow-right"></i></div>
+                <div class="badge mt-2">近红外无损检测 | 2秒出指标</div>
+                <div class="mt-2">点击开始检测糖度/酸度/病虫害</div>
+            </div>
+            <div class="card">
+                <div class="flex-row"><span> 成熟度日历 · 采收建议</span><span class="badge" onclick="navigateTo('maturityCalendar')" style="cursor:pointer;">详情 ></span></div>
+                <div>最佳采收期: 5月19日-23日</div>
+                <div class="progress-bar mt-2"><div class="progress-fill" style="width:78%"></div></div>
+                <div>当前成熟度78% · 糖度累积中</div>
+            </div>
+            <div class="card">
+                <div class="flex-row"><span> 病虫害预警中心</span><span class="badge" onclick="navigateTo('disease')" style="cursor:pointer;">查看 ></span></div>
+                <div><i class="fas fa-exclamation-triangle" style="color:#E67E22;"></i> 炭疽病中风险 (概率24%) 提前7天预警</div>
+                <div>AI识别准确率92.5%</div>
+            </div>
+            <div class="card">
+                <div class="flex-row"><span> 历史检测记录</span><span class="badge" onclick="navigateTo('history')" style="cursor:pointer;">全部 ></span></div>
+                <div>上次: 糖度13.2°Bx 酸度0.31% | 一级果</div>
+                <div>5月9日: 糖度12.5, 炭疽病预警</div>
+            </div>
+            <div class="card" onclick="navigateTo('waterFertilizer')" style="cursor:pointer;">
+                <i class="fas fa-tint"></i> 智能水肥方案 · 节水30% 增产建议
+            </div>
+            <div class="card" onclick="navigateTo('grading')" style="cursor:pointer;">
+                <i class="fas fa-chart-line"></i> 分级分选结果 · 一级果溢价35%
+            </div>
+        `;
+    }
+    
+    // 单果快速检测页 (模拟拍照/连接设备)
+    function renderQuickTest(container) {
+        container.innerHTML = `
+            <div class="card text-center">
+                <i class="fas fa-microchip" style="font-size:48px;color:#2C6E2C;"></i>
+                <h3>连接检测设备</h3>
+                <div class="badge">便携式近红外光谱仪在线</div>
+                <button class="btn-primary" id="startDetectBtn" style="margin-top:16px;">开始检测当前枇杷</button>
+                <div class="mt-2"><i class="fas fa-camera"></i> 支持拍照识别或蓝牙连接</div>
+            </div>
+        `;
+        document.getElementById('startDetectBtn')?.addEventListener('click', () => {
+            // 模拟新检测数据 (基于文档范围)
+            let newSugar = (12 + Math.random() * 1.8).toFixed(1);
+            let newAcid = (0.28 + Math.random() * 0.12).toFixed(2);
+            let newRatio = (newSugar / newAcid).toFixed(1);
+            lastDetectResult = {
+                sugar: parseFloat(newSugar),
+                acid: parseFloat(newAcid),
+                sugarAcidRatio: parseFloat(newRatio),
+                skinThickness: (0.28 + Math.random() * 0.08).toFixed(2),
+                heavyMetal: "未检出(<0.01ppm)",
+                diseaseRisk: `炭疽病风险${Math.floor(8+Math.random()*20)}%`,
+                grade: newSugar > 12.5 ? "一级果" : (newSugar > 11 ? "二级果" : "次品"),
+                maturityPercent: Math.floor(65 + Math.random() * 25),
+                bestHarvestDate: "2026-05-19"
+            };
+            navigateTo('resultDetail');
+        });
+    }
+    
+    // 检测结果详情页 (完整指标)
+    function renderResultDetail(container, res) {
+        let data = res || lastDetectResult;
+        container.innerHTML = `
+            <div class="card">
+                <h3><i class="fas fa-chart-pie"></i> 检测结果详情</h3>
+                <div class="grid-2">
+                    <div> 糖度</div><div class="result-value">${data.sugar} °Bx</div>
+                    <div> 酸度</div><div class="result-value">${data.acid} %</div>
+                    <div> 糖酸比</div><div>${data.sugarAcidRatio}</div>
+                    <div> 果皮厚度</div><div>${data.skinThickness} mm</div>
+                    <div> 重金属(Cd/Pb)</div><div>${data.heavyMetal}</div>
+                    <div> 病害早期</div><div>${data.diseaseRisk}</div>
+                </div>
+                <div class="badge">基于近红外光谱 + AI模型 (准确率95.2%)</div>
+                <div class="flex-row mt-2">
+                    <button class="btn-outline" onclick="navigateTo('maturity')">查看成熟度预测</button>
+                    <button class="btn-outline" onclick="navigateTo('waterFertilizer')">水肥方案</button>
+                </div>
+            </div>
+        `;
+    }
+    
+    // 成熟度预测 + 15天曲线
+    function renderMaturity(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3> 未来15天成熟度预测</h3>
+                <div>距离最佳采收期: <strong id="countdown"></strong> 天</div>
+                <canvas id="maturityCurveChart" style="height:200px;"></canvas>
+                <button class="btn-primary mt-2" onclick="navigateTo('maturityCalendar')">详细采收计划 ></button>
+            </div>
+        `;
+        setTimeout(() => {
+            const ctx = document.getElementById('maturityCurveChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: maturityForecast.dates,
+                    datasets: [{ label: '预测糖度 (°Bx)', data: maturityForecast.sugars, borderColor: '#2C7A2C', tension: 0.3, fill: false }]
+                },
+                options: { responsive: true, maintainAspectRatio: true }
+            });
+            // 倒计时
+            let bestDate = new Date(2026,4,19); // 5月19日
+            let today = new Date();
+            let diff = Math.ceil((bestDate - today) / (1000*60*60*24));
+            document.getElementById('countdown').innerText = diff > 0 ? diff : 0;
+        }, 50);
+    }
+    
+    // 成熟度日历 + 分批采收建议
+    function renderMaturityCalendar(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3><i class="fas fa-calendar-week"></i> 成熟度日历 & 分批采收建议</h3>
+                <div> 早钟6号 (主栽): 5月19日 - 5月23日 最佳窗口</div>
+                <div> 解放钟: 5月26日后采收，当前糖度11.8</div>
+                <div class="progress-bar mt-2"><div class="progress-fill" style="width:82%"></div></div>
+                <div> 建议: 5月18日首批采摘一级果，5月22日二批</div>
+                <div> 预估商品果率达95%以上</div>
+                <div class="flex-row mt-2"><span> 预计糖度峰值 14.2°Bx </span><span class="badge">分批采收减少损耗20%</span></div>
+                <button class="btn-outline mt-2" onclick="navigateTo('home')">返回首页</button>
+            </div>
+        `;
+    }
+    
+    // 病虫害早期识别页 (7天预警)
+    function renderDisease(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3><i class="fas fa-bug"></i> 病虫害早期预警 (7天)</h3>
+                ${diseaseWarnings.map(w => `
+                    <div class="flex-row" style="margin-bottom:12px;">
+                        <div><strong>${w.day}</strong><br><span class="badge">${w.disease}</span></div>
+                        <div class="${w.risk === '中风险' ? 'risk-mid' : (w.risk==='高风险'?'risk-high':'')}">${w.risk} (概率${w.prob}%)</div>
+                        <div><small>${w.advice}</small></div>
+                    </div>
+                    <hr>
+                `).join('')}
+                <div class="badge">AI早期识别准确率92.7% (显症前7-10天)</div>
+                <button class="btn-primary mt-2" onclick="navigateTo('home')">返回首页</button>
+            </div>
+        `;
+    }
+    
+    // 历史检测记录 (可筛选)
+    function renderHistory(container) {
+        container.innerHTML = `
+            <div class="card">
+                <div class="flex-row"><h3> 历史检测记录</h3><button class="btn-sm" id="exportHistoryBtn">导出CSV</button></div>
+                <input type="text" id="historySearch" placeholder="按日期/果园/批次筛选" style="margin:12px 0;">
+                <div id="historyList"></div>
+            </div>
+        `;
+        function renderHistoryList(filter = "") {
+            let filtered = historyRecords.filter(r => 
+                r.date.includes(filter) || r.orchard.includes(filter) || r.batch.includes(filter)
+            );
+            let html = filtered.map(rec => `
+                <div class="history-item">
+                    <div class="flex-between"><span> ${rec.date}</span><span>${rec.orchard} / ${rec.batch}</span></div>
+                    <div>糖度 ${rec.sugar}°Bx | 酸度 ${rec.acid}% | ${rec.grade}</div>
+                    <div>⚠️ ${rec.disease}</div>
+                </div>
+            `).join('');
+            document.getElementById('historyList').innerHTML = html || "<div>无记录</div>";
+        }
+        renderHistoryList();
+        document.getElementById('historySearch').addEventListener('input', (e) => renderHistoryList(e.target.value));
+        document.getElementById('exportHistoryBtn').onclick = () => alert("模拟导出CSV (历史记录)");
+    }
+    
+    // 智能水肥方案页
+    function renderWaterFertilizer(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3><i class="fas fa-leaf"></i> 智能水肥方案 (基于最新检测)</h3>
+                <div><strong> 灌溉决策:</strong> ${waterFertilizerPlan.irrigation}</div>
+                <div class="mt-2"><strong> 施肥建议:</strong> ${waterFertilizerPlan.fertilizer}</div>
+                <div class="progress-bar mt-2"><div class="progress-fill" style="width:70%"></div></div>
+                <div> 预期效果: ${waterFertilizerPlan.effect}</div>
+                <button class="btn-primary mt-2" onclick="navigateTo('home')">实施记录</button>
+            </div>
+        `;
+    }
+    
+    // 分级分选结果页
+    function renderGrading(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3> 分级分选结果 (基于光谱检测)</h3>
+                <div> 一级果 (糖度≥12.5, 无病虫害): ${gradingResult.first}%</div>
+                <div class="progress-bar mt-1"><div class="progress-fill" style="width:${gradingResult.first}%"></div></div>
+                <div> 二级果 (糖度10-12.5): ${gradingResult.second}%</div>
+                <div class="progress-bar mt-1"><div class="progress-fill" style="width:${gradingResult.second}%; background:#E67E22;"></div></div>
+                <div> 次品/病害果: ${gradingResult.defective}%</div>
+                <div class="badge mt-2">💰 ${gradingResult.priceSuggestion}</div>
+                <div class="mt-2">基于近红外AI分级，帮助优质优价</div>
+                <button class="btn-outline mt-2" onclick="navigateTo('home')">返回</button>
+            </div>
+        `;
+    }
+    
+    // 个人中心（果园管理、设备、绑定）
+    function renderProfile(container) {
+        container.innerHTML = `
+            <div class="card">
+                <h3><i class="fas fa-user-circle"></i> 我的果园</h3>
+                <div> 农户: ${userProfile.name}</div>
+                <div> 手机: ${userProfile.phone}</div>
+                <div> 果园: ${userProfile.orchard}</div>
+                <div> 面积: ${userProfile.area} · 品种: ${userProfile.variety}</div>
+                <div> 绑定设备: ${userProfile.device}</div>
+                <div class="flex-row mt-2">
+                    <button class="btn-outline" onclick="navigateTo('waterFertilizer')">水肥方案</button>
+                    <button class="btn-outline" onclick="navigateTo('grading')">分级溢价</button>
+                    <button class="btn-outline" id="logoutBtn">退出登录</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('logoutBtn')?.addEventListener('click', () => {
+            isLoggedIn = false;
+            renderPage('login');
+            updateNavActive('home');
+        });
+    }
+    
+    // 导航栏高亮
+    function updateNavActive(currentPage) {
+        const mapping = {
+            'home': 'home', 'quicktest': 'quicktest', 'maturity': 'maturity',
+            'disease': 'disease', 'profile': 'profile', 'resultDetail': 'quicktest',
+            'maturityCalendar': 'maturity', 'history': 'home', 'waterFertilizer': 'profile',
+            'grading': 'profile'
+        };
+        let active = mapping[currentPage] || 'home';
+        document.querySelectorAll('.nav-item').forEach(item => {
+            if(item.dataset.page === active) item.classList.add('active');
+            else item.classList.remove('active');
+        });
+    }
+    
+    // 全局导航函数
+    window.navigateTo = (page, extra = null) => {
+        renderPage(page, extra);
+    };
+    
+    // 底部导航事件
+    document.getElementById('bottomNav').addEventListener('click', (e) => {
+        let target = e.target.closest('.nav-item');
+        if(target) {
+            let page = target.dataset.page;
+            if(page === 'home') renderPage('home');
+            if(page === 'quicktest') renderPage('quicktest');
+            if(page === 'maturity') renderPage('maturity');
+            if(page === 'disease') renderPage('disease');
+            if(page === 'profile') renderPage('profile');
+        }
+    });
+    
+    // 初始加载: 检查是否登录 (模拟未登录)
+    isLoggedIn = false;
+    renderPage('login');
+</script>
+</body>
+</html>

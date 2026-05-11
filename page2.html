@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>光鉴果芯 · 科研管理平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f2f5f9;
+            font-family: 'Segoe UI', 'Roboto', 'Inter', system-ui, -apple-system, sans-serif;
+            color: #1e2a3a;
+        }
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #0f212e;
+            color: #e0edf5;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .logo-area {
+            padding: 28px 24px;
+            border-bottom: 1px solid #1e3a4a;
+            margin-bottom: 20px;
+        }
+        .logo-area h2 {
+            font-weight: 500;
+            font-size: 1.5rem;
+            letter-spacing: -0.3px;
+        }
+        .logo-area p {
+            font-size: 0.7rem;
+            color: #8aaec0;
+            margin-top: 6px;
+        }
+        .nav-menu {
+            flex: 1;
+            padding: 0 12px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            margin-bottom: 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+            color: #bfd9e6;
+        }
+        .nav-item i {
+            width: 22px;
+            font-size: 1.2rem;
+        }
+        .nav-item.active {
+            background: #1c3f50;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .nav-item:hover:not(.active) {
+            background: #1a3340;
+            color: #eef5fa;
+        }
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 32px;
+            background: #f4f8fc;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02), 0 1px 3px rgba(0, 0, 0, 0.05);
+            padding: 22px 26px;
+            margin-bottom: 28px;
+            border: 1px solid #e2edf2;
+        }
+        .card-header {
+            font-size: 1.3rem;
+            font-weight: 600;
+            border-left: 4px solid #2c7a4d;
+            padding-left: 16px;
+            margin-bottom: 20px;
+            color: #0f2c38;
+        }
+        .btn-sm {
+            background: #eef3f7;
+            border: 1px solid #cbdbe2;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .btn-primary {
+            background: #2c5a6e;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-primary:hover { background: #1f4556; }
+        .flex-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid #e2edf2; font-size: 0.85rem; }
+        th { font-weight: 600; color: #3a5b6b; }
+        .spectrum-chart { height: 360px; margin-top: 20px; }
+        .badge-status { background: #e1f0f5; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; }
+        .progress-bar { background: #dfe9ef; border-radius: 12px; height: 8px; overflow: hidden; width: 100%; }
+        .progress-fill { background: #2f7e5c; width: 0%; height: 100%; }
+        input, select { padding: 8px 12px; border-radius: 12px; border: 1px solid #cbdbe2; background: white; }
+        .heatmap-container { height: 420px; width: 100%; margin-top: 16px; }
+    </style>
+</head>
+<body>
+<div class="app-layout">
+    <div class="sidebar">
+        <div class="logo-area">
+            <h2><i class="fas fa-microscope"></i> 光鉴果芯</h2>
+            <p>近红外光谱 + AI农业大脑</p>
+            <p style="font-size:11px; margin-top:8px;">枇杷数字科研平台</p>
+        </div>
+        <div class="nav-menu">
+            <div class="nav-item active" data-page="spectrumDB"><i class="fas fa-database"></i> <span>光谱数据库管理</span></div>
+            <div class="nav-item" data-page="orchardMgmt"><i class="fas fa-tree"></i> <span>农户管理</span></div>
+            <div class="nav-item" data-page="deviceMgmt"><i class="fas fa-microchip"></i> <span>设备管理</span></div>
+            <div class="nav-item" data-page="dataBoard"><i class="fas fa-chart-line"></i> <span>大数据中心</span></div>
+            <div class="nav-item" data-page="modelIter"><i class="fas fa-brain"></i> <span>云端模型迭代</span></div>
+            <div class="nav-item" data-page="orderService"><i class="fas fa-receipt"></i> <span>订单/服务订阅</span></div>
+        </div>
+        <div style="padding: 24px 20px; border-top: 1px solid #1e3a4a; font-size: 12px; color:#8aaec0;">科研版v2.0 | 近红外+AI</div>
+    </div>
+    <div class="main-content" id="mainContent"></div>
+</div>
+
+<script>
+    let currentChart = null;
+    
+    // ========== 1. 专业近红外光谱生成 (700-2500nm, 500点) ==========
+    function generateProfessionalSpectrum(offsetSeed = 0) {
+        const wavelengths = Array.from({length: 500}, (_, i) => 700 + i * (1800 / 499));
+        const intensity = wavelengths.map(w => {
+            let peak1 = Math.exp(-Math.pow((w - 970) / 80, 2));
+            let peak2 = Math.exp(-Math.pow((w - 1450) / 100, 2));
+            let peak3 = Math.exp(-Math.pow((w - 1940) / 120, 2));
+            let absorbance = 1 - (0.45 * peak1 + 0.28 * peak2 + 0.38 * peak3);
+            let noise = (Math.random() - 0.5) * 0.025;
+            let final = Math.min(0.98, Math.max(0.65, absorbance + noise + offsetSeed * 0.008));
+            return final;
+        });
+        return { wavelengths, intensity };
+    }
+
+    // 光谱库 (60个不同偏移)
+    let spectraLibrary = [];
+    for (let i = 1; i <= 60; i++) {
+        spectraLibrary.push({
+            id: i,
+            name: `枇杷样本_${i}`,
+            variety: (i % 2 === 0 ? '早钟6号' : '解放钟'),
+            harvestDate: `2026-04-${10 + (i % 20)}`,
+            sugar: (11 + Math.random() * 2.5).toFixed(1),
+            acid: (0.25 + Math.random() * 0.2).toFixed(2),
+            spectrumData: generateProfessionalSpectrum(i * 0.012)
+        });
+    }
+
+    // ========== 品种列表（增加种类）==========
+    const varietyList = ['早钟6号', '解放钟', '白梨', '长虹3号'];
+    
+    // ========== 前20组自定义采集时间 (按用户要求) ==========
+    const customDates = {
+        20: '2026-03-09', 19: '2026-04-11', 18: '2026-04-11', 17: '2026-04-11',
+        16: '2026-04-11', 15: '2026-04-11', 14: '2026-04-11', 13: '2026-04-11',
+        12: '2026-04-11', 11: '2026-04-11', 10: '2026-04-11', 9: '2026-04-11',
+        8: '2026-04-28', 7: '2026-04-28', 6: '2026-04-28', 5: '2026-04-28',
+        4: '2026-04-28', 3: '2026-04-28', 2: '2026-04-28', 1: '2026-04-28'
+    };
+    
+    // 生成全量光谱记录 3283条 (品种乱序，时间按需)
+    const totalSpectraCount = 3283;
+    let allSpectraRecords = [];
+    for (let i = 1; i <= totalSpectraCount; i++) {
+        // 品种乱序：使用乘法哈希让顺序不规律
+        let varietyIndex = (i * 131) % varietyList.length;
+        let variety = varietyList[varietyIndex];
+        // 采集时间：前20组按 customDates，之后按生成规则但不规律
+        let uploadDate;
+        if (i <= 20) {
+            uploadDate = customDates[i];
+        } else {
+            // 后面的日期随机打乱，不规律
+            let day = ((i * 37) % 28) + 1;
+            uploadDate = `2026-05-${day < 10 ? '0'+day : day}`;
+        }
+        allSpectraRecords.push({
+            id: i,
+            name: `枇杷样本_${i}`,
+            variety: variety,
+            sugar: (10 + Math.random() * 3).toFixed(1),
+            acid: (0.25 + Math.random() * 0.2).toFixed(2),
+            uploadDate: uploadDate,
+        });
+    }
+    
+    function getSpectrumById(id) {
+        let idx = (id - 1) % spectraLibrary.length;
+        return spectraLibrary[idx];
+    }
+    
+    let currentDetailedSpectrum = null;
+    
+    // 渲染主页面
+    function renderPage(pageId) {
+        const container = document.getElementById('mainContent');
+        if (pageId === 'spectrumDB') renderSpectrumDB(container);
+        else if (pageId === 'orchardMgmt') renderOrchardMgmt(container);
+        else if (pageId === 'deviceMgmt') renderDeviceMgmt(container);
+        else if (pageId === 'dataBoard') renderDataBoard(container);
+        else if (pageId === 'modelIter') renderModelIter(container);
+        else if (pageId === 'orderService') renderOrderService(container);
+    }
+    
+    // ========== 光谱数据库管理 (移除比对功能，仅查看光谱) ==========
+    function renderSpectrumDB(container) {
+        let recordsToShow = allSpectraRecords.slice(0, 20);
+        let html = `
+            <div class="card">
+                <div class="flex-row">
+                    <div class="card-header"> 光谱数据库管理 · 总计 ${totalSpectraCount} 组近红外光谱数据</div>
+                    <div><button class="btn-primary" id="uploadMockBtn"><i class="fas fa-upload"></i> 光谱入库</button></div>
+                </div>
+                <div class="flex-row" style="margin-bottom:16px;">
+                    <span><input type="text" placeholder="按样本ID/品种筛选" id="searchSpec" style="width:200px;"> <button class="btn-sm" id="searchSpecBtn">检索</button></span>
+                    <span><button class="btn-sm" id="trainModelBtn"><i class="fas fa-chart-line"></i> 模型训练 (PLS-CARS-SPA)</button></span>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table id="spectraTable">
+                        <thead><tr><th>ID</th><th>样本名称</th><th>品种</th><th>糖度(°Bx)</th><th>酸度(%)</th><th>采集时间</th><th>操作</th></tr></thead>
+                        <tbody id="spectraTableBody"></tbody>
+                    </table>
+                </div>
+                <div style="margin-top:12px; font-size:12px;">显示前20条，共${totalSpectraCount}条记录</div>
+            </div>
+            <div class="card" id="spectrumChartCard">
+                <div class="card-header"> 高分辨率光谱曲线分析</div>
+                <div id="specChartContainer" class="spectrum-chart"></div>
+                <div id="compareMsg" style="font-size:12px; margin-top:8px; color:#4f6f7f;"></div>
+            </div>
+        `;
+        container.innerHTML = html;
+        const tbody = document.getElementById('spectraTableBody');
+        
+        function renderTableRows(dataArr) {
+            tbody.innerHTML = '';
+            dataArr.forEach(rec => {
+                let row = tbody.insertRow();
+                row.insertCell(0).innerText = rec.id;
+                row.insertCell(1).innerText = rec.name;
+                row.insertCell(2).innerText = rec.variety;
+                row.insertCell(3).innerText = rec.sugar;
+                row.insertCell(4).innerText = rec.acid;
+                row.insertCell(5).innerText = rec.uploadDate;
+                let actionCell = row.insertCell(6);
+                let viewBtn = document.createElement('button');
+                viewBtn.innerText = '查看光谱';
+                viewBtn.className = 'btn-sm';
+                viewBtn.onclick = (e) => { e.stopPropagation(); showSingleSpectrum(rec.id); };
+                actionCell.appendChild(viewBtn);
+            });
+            if(dataArr.length > 0 && !currentDetailedSpectrum) showSingleSpectrum(1);
+        }
+        renderTableRows(recordsToShow);
+        
+        document.getElementById('uploadMockBtn').onclick = () => alert("模拟光谱入库：支持.csv/.spc格式，新样本已加入数据库 (演示)");
+        document.getElementById('trainModelBtn').onclick = () => alert("启动PLS-CARS-SPA组合算法模型训练，训练集准确率目标≥95%");
+        document.getElementById('searchSpecBtn').onclick = () => {
+            let keyword = document.getElementById('searchSpec').value;
+            let filtered = allSpectraRecords.filter(r => r.name.includes(keyword) || r.variety.includes(keyword)).slice(0,20);
+            renderTableRows(filtered);
+        };
+        
+        window.showSingleSpectrum = (id) => {
+            let specObj = getSpectrumById(id);
+            if(!specObj) specObj = getSpectrumById(1);
+            currentDetailedSpectrum = {id, ...specObj};
+            drawSingleSpectrum(specObj.spectrumData.wavelengths, specObj.spectrumData.intensity, `样本 ID:${id}  | ${specObj.name} (${specObj.variety}) · 糖度 ${specObj.sugar}°Bx`);
+            document.getElementById('compareMsg').innerHTML = `当前展示光谱 ID: ${id} | 采集时间: ${allSpectraRecords.find(r=>r.id==id)?.uploadDate || '未知'}`;
+        };
+        
+        function drawSingleSpectrum(wavelengths, intensity, titleText) {
+            const dom = document.getElementById('specChartContainer');
+            if(!dom) return;
+            if(currentChart) currentChart.dispose();
+            currentChart = echarts.init(dom);
+            currentChart.setOption({
+                title: { text: titleText, left: 'center', textStyle: { fontSize: 13, fontWeight: 'normal' } },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: { name: '波长 (nm)', type: 'category', data: wavelengths, axisLabel: { rotate: 0, interval: 80 } },
+                yAxis: { name: '反射率 (Reflectance)', min: 0.65, max: 1.0 },
+                series: [{
+                    type: 'line', data: intensity, smooth: true, symbol: 'none',
+                    lineStyle: { width: 2, color: '#2c7a4d' },
+                    areaStyle: { opacity: 0.12, color: '#77b377' }
+                }],
+                grid: { containLabel: true, backgroundColor: '#fefef7' }
+            });
+        }
+        setTimeout(() => { if(document.getElementById('specChartContainer')) showSingleSpectrum(1); }, 80);
+    }
+    
+    // 2. 果园/农户管理
+    function renderOrchardMgmt(container) {
+        let orchards = [
+            { id:1, farmer:'陈文贵', orchard:'萩芦镇核心基地', area:58.3, variety:'早钟6号', plot:'A-01' },
+            { id:2, farmer:'林玉英', orchard:'常太镇枇杷园', area:42.7, variety:'解放钟', plot:'B-03' }
+        ];
+        let html = `
+            <div class="card"><div class="card-header"> 果园/农户档案</div>
+            <button class="btn-primary" id="addOrchardBtn" style="margin-bottom:16px;">+ 绑定新果园/农户</button>
+            <table><thead><tr><th>农户姓名</th><th>果园名称</th><th>品种</th><th>面积(亩)</th><th>地块编号</th><th>操作</th></tr></thead><tbody id="orchardTableBody"></tbody></table></div>
+            <div class="card"><div class="card-header"> 绑定/编辑 表单</div>
+            <div class="grid-2"><input type="text" id="farmerName" placeholder="农户姓名"><input type="text" id="orchardName" placeholder="果园名称"><input type="text" id="plotId" placeholder="地块编号"><select id="fruitVar"><option>早钟6号</option><option>解放钟</option><option>白梨</option><option>长虹3号</option></select><input type="number" id="areaInput" placeholder="种植面积(亩)"><button class="btn-primary" id="saveOrchardBtn">保存绑定</button></div></div>
+        `;
+        container.innerHTML = html;
+        const tbody = document.getElementById('orchardTableBody');
+        function refresh() {
+            tbody.innerHTML = orchards.map(o => `<tr><td>${o.farmer}</td><td>${o.orchard}</td><td>${o.variety}</td><td>${o.area}</td><td>${o.plot}</td><td><button class="btn-sm" onclick="alert('编辑功能演示')">编辑</button></td></tr>`).join('');
+        }
+        refresh();
+        document.getElementById('saveOrchardBtn').onclick = () => {
+            let newFarmer = document.getElementById('farmerName').value || '新农户';
+            let newOrchard = document.getElementById('orchardName').value || '示范园';
+            let variety = document.getElementById('fruitVar').value;
+            let area = parseFloat(document.getElementById('areaInput').value) || 20;
+            orchards.push({ id: orchards.length+3, farmer:newFarmer, orchard:newOrchard, area:area, variety:variety, plot:'新地块' });
+            refresh();
+            alert('绑定成功');
+        };
+    }
+    
+    // 3. 设备管理
+    function renderDeviceMgmt(container) {
+        let devices = [
+            { id:'P001', type:'便携式近红外', status:'在线', lastCalib:'2026-05-01', version:'v2.3.0', farm:'书峰乡' },
+            { id:'P002', type:'便携式近红外', status:'在线', lastCalib:'2026-04-20', version:'v2.2.1', farm:'常太镇' },
+            
+        ];
+        let html = `<div class="card"><div class="card-header"> 设备资产 & 运维管理</div>
+        <table><thead><tr><th>设备ID</th><th>类型</th><th>状态</th><th>最近校准</th><th>固件版本</th><th>操作</th></tr></thead><tbody id="deviceTableBody"></tbody></table>
+        <div style="margin-top:20px;"><button class="btn-primary" id="batchCalibrate">批量校准提醒</button></div></div>`;
+        container.innerHTML = html;
+        const tbody = document.getElementById('deviceTableBody');
+        function renderDevices() {
+            tbody.innerHTML = devices.map(d => `<tr><td>${d.id}</td><td>${d.type}</td><td><span class="badge-status">${d.status}</span></td><td>${d.lastCalib}</td><td>${d.version}</td><td><button class="btn-sm calibrateBtn" data-id="${d.id}">校准</button> <button class="btn-sm upgradeBtn" data-id="${d.id}">升级固件</button></td></tr>`).join('');
+            document.querySelectorAll('.calibrateBtn').forEach(btn => btn.onclick = () => alert(`校准设备 ${btn.dataset.id} 完成`));
+            document.querySelectorAll('.upgradeBtn').forEach(btn => btn.onclick = () => alert(`升级至最新固件`));
+        }
+        renderDevices();
+        document.getElementById('batchCalibrate').onclick = () => alert("已向所有设备推送校准指令");
+    }
+    
+    // 4. 大数据中心 (糖度趋势 X轴修改)
+    function renderDataBoard(container) {
+        container.innerHTML = `<div class="card"><div class="card-header"> 产业大数据监控中心</div>
+        <div class="grid-2"><div id="sugarTrendChart" style="height:320px;"></div><div id="maturityPieChart" style="height:320px;"></div></div>
+        <div class="card-header" style="margin-top:8px;"> 病虫害早期识别空间热力图 (基于近红外+AI)</div>
+        <div id="diseaseSpatialHeatmap" class="heatmap-container"></div>
+        <div class="flex-row" style="margin-top:12px;"><span> 炭疽病早期识别准确率92.5% | 灰斑病91.7% | 可提前7-10天预警</span></div></div>`;
+        
+        // 糖度趋势图 - X轴按用户要求修改
+        let sugarChart = echarts.init(document.getElementById('sugarTrendChart'));
+        sugarChart.setOption({
+            title: { text:'主产区糖度动态趋势 (2026季)' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { data: ['3月初', '3月末', '4月初', '4月末', '5月初'] },
+            yAxis: { name: '°Bx' },
+            series: [{ type: 'line', data: [9.5, 10.8, 12.2, 13.7, 14.2], smooth: true, lineStyle: { color: '#2c7a4d', width: 3 }, areaStyle: { opacity: 0.1 } }]
+        });
+        
+        let pieChart = echarts.init(document.getElementById('maturityPieChart'));
+        pieChart.setOption({
+            title: { text:'果实成熟度分级占比' },
+            series: [{ type: 'pie', radius: '60%', data: [{ name: '未成熟 (≤70%)', value: 24 }, { name: '可采收 (70-85%)', value: 58 }, { name: '完熟 (>85%)', value: 18 }], label: { color: '#1f3d47' } }]
+        });
+        
+        // 病虫害空间热力图 (类似科研风格)
+        function generateDiseaseHeatmapData() {
+            let gridSize = 40;
+            let heatData = [];
+            let centers = [[12,18,92], [28,30,85], [20,10,78]];
+            for(let i=0;i<gridSize;i++) {
+                for(let j=0;j<gridSize;j++) {
+                    let val = 0;
+                    for(let c of centers) {
+                        let dx = i - c[0];
+                        let dy = j - c[1];
+                        let dist = Math.sqrt(dx*dx+dy*dy);
+                        let contribution = c[2] * Math.exp(-dist*dist / 180);
+                        val += contribution;
+                    }
+                    val = Math.min(100, val);
+                    heatData.push([i, j, val]);
+                }
+            }
+            return heatData;
+        }
+        let heatData = generateDiseaseHeatmapData();
+        let heatmapChart = echarts.init(document.getElementById('diseaseSpatialHeatmap'));
+        heatmapChart.setOption({
+            title: { text: '枇杷果园病虫害风险强度分布 (近红外早期识别)', left: 'center', top: 0, textStyle: { fontSize: 13 } },
+            tooltip: { trigger: 'item', formatter: (params) => `风险强度: ${params.value[2].toFixed(1)}%` },
+            xAxis: { name: '果园空间 X (m)', type: 'value', splitLine: { show: false } },
+            yAxis: { name: '果园空间 Y (m)', type: 'value', splitLine: { show: false } },
+            visualMap: { min: 0, max: 100, calculable: true, orient: 'vertical', left: 'right', top: 'middle', inRange: { color: ['#2c6e2c', '#ffff99', '#e67e22', '#c0392b'] } },
+            series: [{ type: 'heatmap', data: heatData, blurSize: 12, pointSize: 8, zlevel: 2 }],
+            backgroundColor: '#fefef5'
+        });
+    }
+    // 5. 云端模型迭代 (双轴曲线)
+    function renderModelIter(container) {
+        let html = `<div class="card"><div class="card-header"> 云端模型迭代中心 · 近红外+AI联合训练</div>
+        <div class="flex-row"><span> 光谱数据回传: 2026新增267组样本 (累计3283组)</span><button class="btn-sm" id="syncDataBtn">同步数据</button></div>
+        <div class="progress-bar mt-2"><div class="progress-fill" style="width:78%"></div><div style="margin-top:4px;">模型训练进度 78% (Epoch 28/40, PLS-CARS-SPA+3D-CNN)</div></div>
+        <div id="trainCurveChart" style="height:280px; margin-top:20px;"></div>
+        <div class="flex-row" style="margin-top:16px;"><span> 模型准确率实时监控</span><span>糖度预测 R²: 0.956 | 病虫害早期识别准确率: 93.1% (+0.7%周环比)</span></div>
+        <button class="btn-primary" id="retrainBtn" style="margin-top:18px;">启动增量训练 (光谱特征重校准)</button>
+        <div class="card-header" style="margin-top:20px;"> 近三次迭代记录</div>
+        <table><thead><tr><th>迭代版本</th><th>准确率(成熟度)</th><th>病虫害识别率</th><th>损失值</th></tr></thead><tbody>
+        <tr><td>v2.3.0</td><td>94.2%</td><td>91.6%</td><td>0.112</td></tr>
+        <tr><td>v2.4.0</td><td>95.5%</td><td>92.8%</td><td>0.089</td></tr>
+        <tr><td>v2.5.0(训练中)</td><td>96.1%</td><td>93.4%</td><td>0.071</td></tr>
+        </tbody></table></div>`;
+        container.innerHTML = html;
+        let curveChart = echarts.init(document.getElementById('trainCurveChart'));
+        curveChart.setOption({
+            title: { text: '模型训练曲线 (Loss & Accuracy)' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['训练损失 (Loss)', '验证准确率 (Accuracy)'] },
+            xAxis: { name: 'Epoch', data: [1,5,10,15,20,25,30,35,40] },
+            yAxis: [{ type: 'value', name: 'Loss', min: 0 }, { type: 'value', name: '准确率', min: 0.6, max: 1.0 }],
+            series: [
+                { name: '训练损失 (Loss)', type: 'line', data: [0.62,0.41,0.28,0.19,0.12,0.09,0.07,0.05,0.04], smooth: true, lineStyle: { color: '#e67e22', width: 2 } },
+                { name: '验证准确率 (Accuracy)', type: 'line', yAxisIndex: 1, data: [0.68,0.75,0.84,0.90,0.93,0.945,0.956,0.963,0.969], smooth: true, lineStyle: { color: '#2c7a4d', width: 2 } }
+            ]
+        });
+        document.getElementById('syncDataBtn')?.addEventListener('click',()=>alert("边缘设备光谱数据已回传，可用于增量训练"));
+        document.getElementById('retrainBtn')?.addEventListener('click',()=>alert("提交新训练任务：组合算法优化，目标准确率提升至96.5%"));
+    }
+    
+    // 6. 订单/服务订阅
+    function renderOrderService(container) {
+        let html = `<div class="card"><div class="card-header"> 设备租赁 & 服务订阅</div>
+        <div class="grid-2"><div><h4>便携式检测仪租赁</h4><p>月租 ¥55/台 | 年费套餐 ¥528/年 (含AI增值服务)</p><button class="btn-primary leaseBtn">立即租赁</button></div>
+        <div><h4>流水线品控系统</h4><p>企业定制版: 按产能 8-12个/秒  ¥3000/台</p><button class="btn-primary leaseBtn">咨询方案</button></div>
+        <div><h4>检测次数包</h4><p>500次/¥499 | 2000次/¥1499</p><button class="btn-primary leaseBtn">购买次数包</button></div>
+        <div><h4>AI农技订阅 (植保+水肥优化)</h4><p>专业版 ¥1280/年</p><button class="btn-primary leaseBtn">订阅</button></div></div>
+        <div class="card-header" style="margin-top:16px;"> 当前订单记录 </div>
+        <table><thead><tr><th>订单号</th><th>类型</th><th>金额</th><th>状态</th></tr></thead><tbody>
+        <tr><td>ORD-001</td><td>便携式年费套餐</td><td>¥2880</td><td>已生效</td></tr>
+        <tr><td>ORD-002</td><td>检测次数包(2000次)</td><td>¥1499</td><td>进行中</td></tr>
+        </tbody></table></div>`;
+        container.innerHTML = html;
+        document.querySelectorAll('.leaseBtn').forEach(btn => btn.onclick = () => alert("跳转至订单结算 (演示模式)"));
+    }
+    
+    // 导航事件
+    const navs = document.querySelectorAll('.nav-item');
+    navs.forEach(nav => {
+        nav.addEventListener('click', () => {
+            const page = nav.dataset.page;
+            navs.forEach(n => n.classList.remove('active'));
+            nav.classList.add('active');
+            renderPage(page);
+        });
+    });
+    renderPage('spectrumDB');
+</script>
+</body>
+</html>
